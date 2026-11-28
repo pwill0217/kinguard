@@ -123,11 +123,19 @@ describe('model output parsing', () => {
   });
 });
 
-import { isTransient } from '../src/ai/engine';
+import { isTransient, TimeoutError, withTimeout } from '../src/ai/engine';
 describe('cloud resilience', () => {
   it('treats overload errors as transient but not auth errors', () => {
     expect(isTransient(new Error('[500 ] This model is currently experiencing high demand.'))).toBe(true);
     expect(isTransient(new Error('[429 ] Resource exhausted'))).toBe(true);
     expect(isTransient(new Error('[401 ] Firebase App Check token is invalid.'))).toBe(false);
+  });
+});
+
+describe('withTimeout', () => {
+  it('rejects a slow cloud call instead of hanging, and passes fast answers through', async () => {
+    const slow = new Promise<string>(() => {});
+    await expect(withTimeout(slow, 20)).rejects.toBeInstanceOf(TimeoutError);
+    await expect(withTimeout(Promise.resolve('ok'), 20)).resolves.toBe('ok');
   });
 });

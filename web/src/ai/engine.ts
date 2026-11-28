@@ -119,27 +119,59 @@ export class FirebaseEngine implements Engine {
   }
 
   async triage(redactedText: string, linkSignals: string[]) {
-    const res = await this.triageModel.generateContent(triagePrompt(redactedText, linkSignals));
+    const res = await withTimeout(this.triageModel.generateContent(triagePrompt(redactedText, linkSignals)), 30_000);
     const where = res.response.inferenceSource === InferenceSource.ON_DEVICE ? 'device' : 'cloud';
     return { data: normalizeTriage(parseJson(res.response.text())), where } as const;
   }
 
   async deepCheck(redactedText: string, triage: Triage & { where: string }, linkSignals: string[]) {
     const prompt = deepPrompt(redactedText, triage, linkSignals);
-    const attempts: GenerativeModel[] = [this.deepModel, this.deepModel, this.deepFallbackModel];
+    // Primary model gets one quick retry on overload; a slow answer skips straight to the lighter fallback.
+    const attempts: { model: GenerativeModel; ms: number }[] = [
+      { model: this.deepModel, ms: 25_000 },
+      { model: this.deepModel, ms: 20_000 },
+      { model: this.deepFallbackModel, ms: 20_000 },
+    ];
     let lastError: unknown;
     for (let i = 0; i < attempts.length; i++) {
       try {
-        const res = await attempts[i].generateContent(prompt);
+        const res = await withTimeout(attempts[i].model.generateContent(prompt), attempts[i].ms);
         return normalizeDeep(parseJson(res.response.text()));
       } catch (e) {
         lastError = e;
+        if (e instanceof TimeoutError && i < 2) {
+          i = 1; // loop increments to the fallback model
+          continue;
+        }
         if (!isTransient(e)) throw e;
         if (i === 0) await new Promise((r) => setTimeout(r, 1200));
       }
     }
     throw lastError;
   }
+}
+
+export class TimeoutError extends Error {
+  constructor(ms: number) {
+    super(`The cloud model didn't answer within ${Math.round(ms / 1000)}s`);
+  }
+}
+
+/** Never let a slow server leave the UI spinning; the late answer, if any, is ignored. */
+export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new TimeoutError(ms)), ms);
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
 }
 
 /** Overloaded / rate-limited / temporary server errors are worth retrying elsewhere. */
