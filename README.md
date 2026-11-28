@@ -11,8 +11,9 @@ Built for **#BuildHybridAI 2026** with **Firebase AI Logic hybrid inference** on
 1. Open **https://kinguard-3e9fb.web.app** in Chrome. No account is needed to check messages.
 2. Tap a sample scam (for example "Grandson in jail") and press **Check it**. Open **How Kinguard checked this** to see which steps ran on your device and the exact redacted text the cloud received.
 3. On Chrome desktop with Gemini Nano enabled (see below), the pill at the top turns green and the private steps run on-device. Without it, Kinguard falls back to the cloud on redacted text, so it works everywhere.
-4. **Family:** sign in with Google, create a circle, open **Invite** and join from a second Google account (another browser or incognito). Tap **Tell my family** on a result: the other account gets a live alert banner.
-5. **iPhone:** the native app is shown in the demo video. To build it yourself, see [`ios/README.md`](ios/README.md) (needs a Mac with Xcode 27 and your own Firebase project).
+4. **Chrome extension (optional):** load [`/extension`](extension) (steps below), then right-click any text, or any picture of a message, and choose **Check with Kinguard**.
+5. **Family:** sign in with Google, create a circle, open **Invite** and join from a second Google account (another browser or incognito). Tap **Tell my family** on a result: the other account gets a live alert banner.
+6. **iPhone:** the native app is shown in the demo video. To build it yourself, see [`ios/README.md`](ios/README.md) (needs a Mac with Xcode 27 and your own Firebase project).
 
 ---
 
@@ -47,7 +48,9 @@ flowchart LR
 
 All four models use **structured output**: the same `Schema` is passed as `responseSchema` (cloud) and `responseConstraint` (Nano), so both paths return identical JSON. Every response's `inferenceSource` is recorded in a **privacy ledger** that the user can open ("How Kinguard checked this") to see what ran where and the exact text that was sent.
 
-**Where Firebase AI Logic is called:** [`web/src/ai/engine.ts`](web/src/ai/engine.ts) (`getGenerativeModel` with `InferenceMode`, `initializeDeviceModel`, `generateContent`), orchestrated by [`web/src/ai/pipeline.ts`](web/src/ai/pipeline.ts). Initialization with App Check is in [`web/src/firebase.ts`](web/src/firebase.ts).
+**Where Firebase AI Logic is called (web):** [`web/src/ai/engine.ts`](web/src/ai/engine.ts) (`getGenerativeModel` with `InferenceMode`, `initializeDeviceModel`, `generateContent`), orchestrated by [`web/src/ai/pipeline.ts`](web/src/ai/pipeline.ts). Initialization with App Check is in [`web/src/firebase.ts`](web/src/firebase.ts).
+
+**Where Firebase AI Logic is called (iPhone):** [`ios/Kinguard/AI/Engine.swift`](ios/Kinguard/AI/Engine.swift). On iOS 27, Firebase AI Logic's `GeminiLanguageModel` (`ai.geminiLanguageModel(name:)`) conforms to Apple's `LanguageModel` protocol, so the on-device model (Apple Foundation Models' `SystemLanguageModel`) and Gemini run through the same `LanguageModelSession` and the same `@Generable` output types. This is the integration Firebase recommends since SDK 13.0, which replaced the earlier interim `HybridModel` API ([changelog](https://github.com/firebase/firebase-ios-sdk/blob/main/FirebaseAI/CHANGELOG.md)). App Check uses App Attest, with the debug provider in development builds.
 
 ## Features
 
@@ -67,6 +70,15 @@ All four models use **structured output**: the same `Schema` is passed as `respo
 - **Local link inspection:** look-alike brand domains (`amaz0n-…`), risky TLDs, shorteners, punycode, bare IPs and insecure links.
 - **History** stays on the device.
 
+## Security and privacy
+
+- **App Check is enforced** for Firebase AI Logic: reCAPTCHA Enterprise on the web, App Attest on iPhone. Debug tokens are only honoured in development builds and are never committed or shipped.
+- **No secrets in the repository.** Firebase config lives in an ignored `.env` (see `web/.env.example`), and `GoogleService-Info.plist` is ignored on iOS.
+- **Firestore security rules** ([`firestore.rules`](firestore.rules)) enforce circle membership, roles, the 8-person cap, invite expiry and revocation, field types and sizes, and that a helper can only add themselves to "I'll call". Alerts can only contain the redacted verdict, never the message.
+- **The cloud never receives raw personal details:** redaction runs on-device first and the privacy ledger shows the exact text that was sent.
+- **The Chrome extension** asks for no access to other sites. It reads only what you select or right-click, using Chrome's one-time `activeTab` grant, and hands it only to the Kinguard origin you configured.
+- **Hosting** sends standard security headers (`nosniff`, `SAMEORIGIN` framing, a strict referrer policy, HSTS), and `npm audit` reports 0 known vulnerabilities.
+
 ## Platforms
 
 | Platform | What runs where |
@@ -85,10 +97,12 @@ cd web
 cp .env.example .env      # fill in your Firebase web config + App Check key/debug token
 npm install
 npm run dev               # http://localhost:5173
-npm test                  # 22 unit tests, including privacy guarantees
+npm test                  # 23 unit tests, including privacy guarantees
 ```
 
 Full Firebase setup (AI Logic, App Check, Auth, Firestore, Remote Config, Hosting) is in **[docs/SETUP.md](docs/SETUP.md)**.
+
+For UI work without a Firebase project, `VITE_MOCK_ENGINE=1 npm run dev` swaps in a scripted engine and sample family data. It is never used in the hosted build.
 
 **Turn on Gemini Nano in Chrome:** Chrome 139+ desktop → `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` → Enabled → restart, then press **Turn on private AI** in Kinguard.
 

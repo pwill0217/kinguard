@@ -4,7 +4,8 @@ SwiftUI app sharing the web app's Firebase project, family circles and Firestore
 
 **Hybrid AI on iOS 27:** Firebase AI Logic's `GeminiLanguageModel` and Apple's on-device `SystemLanguageModel`
 both plug into Foundation Models' `LanguageModelSession`, so every step uses the same code and the same
-`@Generable` output types. Only the model changes:
+`@Generable` output types. This is the integration Firebase recommends since SDK 13.0, which removed the interim
+`HybridModel` API in favour of `ai.geminiLanguageModel(name:)` with Apple's native framework. Only the model changes:
 
 | Step | Model | Why |
 |---|---|---|
@@ -22,4 +23,4 @@ Xcode 27+, iOS 27 Simulator or device with Apple Intelligence (the Simulator use
 3. Add packages: `firebase-ios-sdk` ≥ 13.2.0 (FirebaseAILogic, FirebaseAppCheck, FirebaseAuth, FirebaseFirestore, FirebaseRemoteConfig) and `GoogleSignIn-iOS` (GoogleSignIn, GoogleSignInSwift).
 4. Target → General → Minimum Deployments: iOS 27.0. Build Settings → **Default Actor Isolation: nonisolated**.
 5. Target → Info → URL Types → add the `REVERSED_CLIENT_ID` from `GoogleService-Info.plist` as a URL scheme.
-6. Run on an iPhone Simulator. Copy the App Check debug token printed in the console into Firebase console → App Check → Apps → Manage debug tokens.
+6. Run on an iPhone Simulator or device. Copy the App Check debug token printed in the Xcode console into Firebase console → App Check → Apps → your iOS app → Manage debug tokens. To keep the same token across reinstalls, set it as the `FIRAAppCheckDebugToken` environment variable in the Xcode scheme (it stays out of git).

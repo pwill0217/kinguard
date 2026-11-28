@@ -47,7 +47,8 @@ export function getFirebase(): FirebaseServices {
   const app = initializeApp(firebaseConfig);
 
   // App Check must be initialised before any AI Logic call.
-  const debugToken = env.VITE_APPCHECK_DEBUG_TOKEN;
+  // Debug tokens are for local development only; a production build never ships one.
+  const debugToken = import.meta.env.DEV ? env.VITE_APPCHECK_DEBUG_TOKEN : undefined;
   if (debugToken) {
     (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN =
       debugToken === 'true' ? true : debugToken;

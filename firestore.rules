@@ -107,11 +107,23 @@ service cloud.firestore {
             && inviteOk(get(/databases/$(database)/documents/invites/$(data().inviteCode)).data)
             && me() in getAfter(circlePath(circleId)).data.memberUids;
         }
+        function lastCheckOk() {
+          return data().lastCheck == null
+            || (data().lastCheck.keys().hasOnly(['at', 'verdict'])
+                && data().lastCheck.at is timestamp
+                && data().lastCheck.verdict in ['safe', 'suspicious', 'likely_scam']);
+        }
+        function profileOk() {
+          return validName(data().name, 60)
+            && (data().photoURL == null || (data().photoURL is string && data().photoURL.size() <= 1000));
+        }
         function selfUpdateOk() {
           return memberId == me()
             && data().diff(resource.data).affectedKeys().hasOnly(['lastCheck', 'name', 'photoURL', 'protected'])
             && data().role == resource.data.role
-            && (data().lastCheck == null || data().lastCheck.verdict in ['safe', 'suspicious', 'likely_scam']);
+            && data().protected is bool
+            && profileOk()
+            && lastCheckOk();
         }
         function managerUpdateOk() {
           return isManager(circleId)
@@ -123,7 +135,7 @@ service cloud.firestore {
         allow read: if isMember(circleId);
         allow create: if signedIn()
           && memberId == me()
-          && validName(data().name, 60)
+          && profileOk()
           && data().protected is bool
           && data().lastCheck == null
           && (ownerCreate() || inviteJoin());
@@ -135,6 +147,10 @@ service cloud.firestore {
       }
 
       match /alerts/{alertId} {
+        // "I'll call": you can only add yourself (one id, at most one first name), never edit others.
+        function newAck() { return request.resource.data.ackBy; }
+        function newNames() { return request.resource.data.ackNames; }
+
         allow read: if isMember(circleId);
         allow create: if isMember(circleId)
           && request.resource.data.keys().hasOnly(['fromUid', 'fromName', 'verdict', 'riskScore', 'category',
@@ -142,6 +158,8 @@ service cloud.firestore {
           && request.resource.data.fromUid == me()
           && request.resource.data.verdict in ['safe', 'suspicious', 'likely_scam']
           && request.resource.data.riskScore is int
+          && request.resource.data.riskScore >= 0 && request.resource.data.riskScore <= 100
+          && request.resource.data.category is string && request.resource.data.category.size() <= 40
           && validName(request.resource.data.fromName, 40)
           && validName(request.resource.data.headline, 200)
           && request.resource.data.explanation is string && request.resource.data.explanation.size() <= 1000
@@ -149,7 +167,10 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow update: if isMember(circleId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ackBy', 'ackNames'])
-          && me() in request.resource.data.ackBy;
+          && me() in newAck()
+          && newAck().hasAll(resource.data.ackBy) && newAck().size() <= resource.data.ackBy.size() + 1
+          && newNames().hasAll(resource.data.ackNames) && newNames().size() <= resource.data.ackNames.size() + 1
+          && newNames().size() <= 8;
         allow delete: if false;
       }
     }
