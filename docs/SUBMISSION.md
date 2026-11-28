@@ -18,7 +18,7 @@ Scammers target older adults more than any other group, using texts, emails and 
 
 Kinguard is a family-safety app for scams.
 
-**Check anything.** Paste a message, add a screenshot, share from your phone, or right-click in Chrome. Kinguard answers in plain words: **"This is almost certainly a scam"**, with the warning signs, numbered steps ("Do not call 415-555-0182"), and how to check for yourself. **Read this to me** speaks the answer in a natural voice from **Kokoro-82M, running on the device**.
+**Check anything.** Paste a message, add a screenshot, share from your phone, or right-click in Chrome, even on a picture of a scam text on a web page. Kinguard answers in plain words: **"This is almost certainly a scam"**, with the warning signs, numbered steps ("Do not call 415-555-0182"), and how to check for yourself. **Read this to me** speaks the answer in a natural voice from **Kokoro-82M, running on the device**.
 
 **Look out for each other.** Sign in with Google and create a family circle (up to 8 people).
 - Invite *someone to protect* (a parent or grandparent) or *a helper* (a sibling) with a code that expires in 48 hours.

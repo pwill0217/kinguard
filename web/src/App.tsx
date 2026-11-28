@@ -328,11 +328,16 @@ export default function App() {
     if (online && result?.deepPending === 'offline' && !deepBusy) void deepCheck();
   }, [online, result, deepBusy, deepCheck]);
 
-  // Text handed over by the Chrome extension or the Android share sheet.
+  const [incomingImage, setIncomingImage] = useState<{ blob: Blob; id: number } | null>(null);
+
+  // Text or a picture handed over by the Chrome extension, or text from the Android share sheet.
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
-      if (e.source !== window || e.data?.source !== 'kinguard-extension' || typeof e.data.text !== 'string') return;
-      setText(e.data.text.slice(0, 20000));
+      if (e.source !== window || e.data?.source !== 'kinguard-extension') return;
+      const img = typeof e.data.image === 'string' && e.data.image.startsWith('data:image/') ? e.data.image : null;
+      if (typeof e.data.text !== 'string' && !img) return;
+      if (typeof e.data.text === 'string' && e.data.text) setText(e.data.text.slice(0, 20000));
+      if (img) void fetch(img).then((r) => r.blob()).then((b) => setIncomingImage({ blob: b, id: Date.now() }));
       setTab('check');
     };
     window.addEventListener('message', onMsg);
@@ -439,7 +444,7 @@ export default function App() {
             />
           ))}
         {familyError && tab === 'home' && <p className="error">{familyError}</p>}
-        {tab === 'check' && <CheckView text={text} setText={setText} busy={stage} error={error} onCheck={(r) => void check(r)} />}
+        {tab === 'check' && <CheckView text={text} setText={setText} busy={stage} error={error} onCheck={(r) => void check(r)} incomingImage={incomingImage} />}
         {tab === 'result' && result && (
           <ResultView
             result={result}

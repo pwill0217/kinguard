@@ -23,11 +23,17 @@ export function CheckView(props: {
   busy: Stage | null;
   error: string | null;
   onCheck: (req: CheckRequest) => void;
+  /** A picture sent over by the Chrome extension. */
+  incomingImage?: { blob: Blob; id: number } | null;
 }) {
-  const { text, setText, busy, error, onCheck } = props;
+  const { text, setText, busy, error, onCheck, incomingImage } = props;
   const [image, setImage] = useState<{ input: ImageInput; previewUrl: string } | null>(null);
   const [imgError, setImgError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (incomingImage) void addImage(incomingImage.blob);
+  }, [incomingImage?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function addImage(file: Blob) {
     setImgError(null);

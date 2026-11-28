@@ -51,7 +51,7 @@ All four models use **structured output**: the same `Schema` is passed as `respo
 
 ## Features
 
-- **Check anything:** paste text, add or paste a screenshot, share from Android's share sheet (installable PWA with a share target), or right-click → **Check with Kinguard** in Chrome (extension).
+- **Check anything:** paste text, add or paste a screenshot, share from Android's share sheet (installable PWA with a share target), or right-click → **Check with Kinguard** in Chrome (extension), including on a picture of a message: the extension crops just that picture and the app reads it on-device.
 - **Plain-language verdicts** for older adults: large text, a risk meter, warning signs with reasons, numbered next steps, "how to check for yourself".
 - **Read this to me with Kokoro:** the Kokoro-82M text-to-speech model runs **on the device** in a Web Worker (WASM), so results are read aloud in a natural voice and the text never leaves the device for speech either. It is a one-time download of about 90 MB, with four voices and adjustable speed, and falls back to the browser's voice.
 - **Works offline:** with Gemini Nano, checks run with no internet. The expert double-check runs automatically when you reconnect.
