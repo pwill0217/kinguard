@@ -4,7 +4,7 @@
 
 Built for **#BuildHybridAI 2026** with **Firebase AI Logic hybrid inference** on two platforms: **Gemini Nano on-device in Chrome**, and a **native iPhone app** pairing Apple's on-device model with Gemini through Firebase AI Logic. The cloud is used only when needed, and only on text that has already had your personal details removed.
 
-> 🌐 **Live app: https://kinguard-3e9fb.web.app** · 🎬 Demo video: _add YouTube link_ · 🧩 Chrome extension: [`/extension`](extension) · 📱 iPhone app: [`/ios`](ios)
+> 🌐 **Live app: https://kinguard-3e9fb.web.app** · 🎬 **Demo video: https://youtu.be/RvyyecxvVw0** · 🧩 Chrome extension: [`/extension`](extension) · 📱 iPhone app: [`/ios`](ios)
 
 ## How to test it (judges)
 
