@@ -131,7 +131,12 @@ remoteconfig.template.json routing parameters
 
 ## Built during the hackathon
 
-Everything in this repository was written during the #BuildHybridAI 2026 submission period (Nov 2026).
+Everything in this repository was written during the #BuildHybridAI 2026 submission period (Nov 2026), with the help of AI coding assistants.
+
+**Third-party work used (all under open licenses):**
+- [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech model (Apache 2.0) via [kokoro-js](https://github.com/hexgrad/kokoro) (Apache 2.0), for on-device read-aloud and the demo video's narration.
+- Firebase JS and iOS SDKs, GoogleSignIn-iOS, React, Vite and Vitest (their respective open-source licenses).
+- Demo video: stock footage from [Pexels](https://www.pexels.com/license/) (free to use). The music was composed for this project and the narration was generated with Kokoro.
 
 ## License
 
